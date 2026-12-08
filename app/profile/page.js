@@ -2,52 +2,106 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-
-const INSTRUMENTS = ['Vocals', 'Acoustic guitar', 'Electric guitar', 'Bass', 'Drums', 'Piano/Keys', 'Violin', 'Cello', 'Saxophone', 'Trumpet', 'Banjo', 'Mandolin', 'Ukulele', 'Production/DJ', 'Other']
-const GENRES = ['Indie-folk', 'Folk', 'Indie rock', 'Rock', 'Pop', 'Singer-songwriter', 'Country', 'R&B/Soul', 'Hip-hop', 'Jazz', 'Blues', 'Electronic', 'Classical', 'Alternative', 'Other']
-const GOALS = ['Casual jamming', 'Original songs band', 'Cover band', 'Songwriting', 'Any opportunities']
-const LOOKING_FOR = ['Vocalist', 'Guitarist', 'Bassist', 'Drummer', 'Keys/Pianist', 'Strings', 'Horns', 'Songwriting partner', 'Producer', 'Not looking right now']
-const GRADES = ['Freshman', 'Sophomore', 'Junior', 'Senior', 'Grad student']
-const SCHOOLS = ['Morrissey College of Arts & Sciences', 'Carroll School of Management', 'Lynch School of Education and Human Development', 'Connell School of Nursing', 'Other']
-const YEARS = ['Less than 1 year', '1-3 years', '3-5 years', '5-10 years', '10+ years']
-const HOURS = ['0-2 hours', '3-5 hours', '6-10 hours', '10+ hours']
-const BAND = ['Yes', 'Maybe', 'No']
+import ProfileDetails from '../../lib/ProfileDetails'
+import {
+  INSTRUMENTS,
+  GENRES,
+  GOALS,
+  LOOKING_FOR,
+  GRADES,
+  SCHOOLS,
+  YEARS,
+  HOURS,
+  BAND,
+  withOther,
+} from '../../lib/options'
 
 const emptyForm = {
   name: '',
   grade: '',
   school: '',
   instruments: [],
+  other_instrument: '',
   years_played: '',
   songwriter: false,
   released_music: '',
+  music_link: '',
   inspirations: '',
   genres: [],
+  other_genre: '',
+  performed_live: false,
   live_experience: '',
   hours_per_week: '',
+  in_band: false,
+  band_name: '',
   interested_in_band: '',
   goals: [],
+  other_goal: '',
   looking_for: [],
-  contact: '',
+  other_looking_for: '',
+  contact_email: '',
+  contact_phone: '',
+  contact_social: '',
+  is_active: true,
 }
 
 const inputStyle = 'w-full p-2 border rounded bg-white text-black'
 
-function ViewLine({ label, value }) {
-  if (!value || (Array.isArray(value) && value.length === 0)) return null
+function Checkboxes({ options, selected, onToggle }) {
   return (
-    <p className="mb-2">
-      <span className="font-semibold">{label}: </span>
-      {Array.isArray(value) ? value.join(', ') : value}
-    </p>
+    <div className="flex flex-wrap gap-x-4 gap-y-1">
+      {options.map((option) => (
+        <label key={option} className="flex items-center gap-1">
+          <input
+            type="checkbox"
+            checked={selected.includes(option)}
+            onChange={() => onToggle(option)}
+          />
+          {option}
+        </label>
+      ))}
+    </div>
   )
 }
+
+function Dropdown({ value, options, onChange }) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={inputStyle}
+    >
+      <option value="">Select...</option>
+      {options.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+function YesNo({ value, onChange }) {
+  return (
+    <div className="flex gap-6">
+      <label className="flex items-center gap-2">
+        <input type="radio" checked={value === true} onChange={() => onChange(true)} />
+        Yes
+      </label>
+      <label className="flex items-center gap-2">
+        <input type="radio" checked={value === false} onChange={() => onChange(false)} />
+        No
+      </label>
+    </div>
+  )
+}
+
 export default function ProfilePage() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState(emptyForm)
   const [message, setMessage] = useState('')
-      const [mode, setMode] = useState('edit')
+  const [mode, setMode] = useState('edit')
 
   useEffect(() => {
     async function load() {
@@ -66,7 +120,9 @@ export default function ProfilePage() {
             loaded[key] = data[key] ?? emptyForm[key]
           }
           setForm(loaded)
-                    setMode('view')
+          setMode('view')
+        } else {
+          setForm((prev) => ({ ...prev, contact_email: currentUser.email }))
         }
       }
       setLoading(false)
@@ -90,51 +146,42 @@ export default function ProfilePage() {
 
   async function handleSave(e) {
     e.preventDefault()
+    const hasContact = [form.contact_email, form.contact_phone, form.contact_social].some(
+      (v) => v && v.trim()
+    )
+    if (!hasContact) {
+      setMessage('Please add at least one way for people to contact you.')
+      return
+    }
     setMessage('Saving...')
-    const { error } = await supabase
-      .from('profiles')
-      .upsert({ id: user.id, ...form })
-        if (error) {
+    const payload = {
+      id: user.id,
+      ...form,
+      band_name: form.in_band ? form.band_name : '',
+      live_experience: form.performed_live ? form.live_experience : '',
+      other_instrument: form.instruments.includes('Other') ? form.other_instrument : '',
+      other_genre: form.genres.includes('Other') ? form.other_genre : '',
+      other_goal: form.goals.includes('Other') ? form.other_goal : '',
+      other_looking_for: form.looking_for.includes('Other') ? form.other_looking_for : '',
+    }
+    const { error } = await supabase.from('profiles').upsert(payload)
+    if (error) {
       setMessage('Error: ' + error.message)
     } else {
+      setForm({
+        ...form,
+        band_name: payload.band_name,
+        live_experience: payload.live_experience,
+        other_instrument: payload.other_instrument,
+        other_genre: payload.other_genre,
+        other_goal: payload.other_goal,
+        other_looking_for: payload.other_looking_for,
+      })
       setMessage('Profile saved!')
       setMode('view')
     }
   }
 
-  function Checkboxes({ field, options }) {
-    return (
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {options.map((option) => (
-          <label key={option} className="flex items-center gap-1">
-            <input
-              type="checkbox"
-              checked={form[field].includes(option)}
-              onChange={() => toggle(field, option)}
-            />
-            {option}
-          </label>
-        ))}
-      </div>
-    )
-  }
-
-  function Dropdown({ field, options }) {
-    return (
-      <select
-        value={form[field]}
-        onChange={(e) => setField(field, e.target.value)}
-        className={inputStyle}
-      >
-        <option value="">Select...</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    )
-  }
   async function handleDelete() {
     if (!window.confirm('Delete your profile? This removes you from the finder.')) return
     const { error } = await supabase.from('profiles').delete().eq('id', user.id)
@@ -142,10 +189,29 @@ export default function ProfilePage() {
       setMessage('Error: ' + error.message)
       return
     }
-    setForm(emptyForm)
+    setForm({ ...emptyForm, contact_email: user.email })
     setMessage('Your profile was deleted.')
-        setMode('edit')
+    setMode('edit')
   }
+
+  async function handleToggleActive() {
+    const next = !form.is_active
+    const { error } = await supabase
+      .from('profiles')
+      .update({ is_active: next })
+      .eq('id', user.id)
+    if (error) {
+      setMessage('Error: ' + error.message)
+      return
+    }
+    setForm((prev) => ({ ...prev, is_active: next }))
+    setMessage(
+      next
+        ? 'Your profile is visible in Find Musicians.'
+        : 'Your profile is hidden from Find Musicians.'
+    )
+  }
+
   if (loading) return <main className="max-w-xl mx-auto p-8">Loading...</main>
 
   if (!user) {
@@ -157,7 +223,7 @@ export default function ProfilePage() {
     )
   }
 
-    if (mode === 'view') {
+  if (mode === 'view') {
     return (
       <main className="max-w-xl mx-auto p-8">
         <a href="/" className="underline">← Back</a>
@@ -165,23 +231,40 @@ export default function ProfilePage() {
 
         {message && <p className="mb-4">{message}</p>}
 
+        <div className="border rounded-2xl p-4 mb-4 bg-white flex items-center justify-between gap-4">
+          <div>
+            <p className="font-semibold">
+              {form.is_active ? 'Visible to members' : 'Hidden from Find Musicians'}
+            </p>
+            <p className="text-sm">
+              {form.is_active
+                ? 'Other members can find you.'
+                : 'Pause is on. Nobody else can see your card.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleActive}
+            className="px-4 py-2 border-2 border-[var(--accent)] rounded-xl font-semibold whitespace-nowrap"
+          >
+            {form.is_active ? 'Hide my profile' : 'Show my profile'}
+          </button>
+        </div>
+
         <div className="border rounded-2xl p-5 bg-white shadow-sm">
           <h2 className="text-2xl font-bold mb-1">{form.name}</h2>
-          <p className="mb-4">
-            {[form.grade, form.school].filter(Boolean).join(' · ')}
+          <p className="mb-3">
+            {[form.school, form.grade].filter(Boolean).join(' · ')}
           </p>
-          <ViewLine label="Plays" value={form.instruments} />
-          <ViewLine label="Genres" value={form.genres} />
-          <ViewLine label="Goals" value={form.goals} />
-          <ViewLine label="Looking for" value={form.looking_for} />
-          <ViewLine label="Experience" value={form.years_played} />
-          <ViewLine label="Time per week" value={form.hours_per_week} />
-          <ViewLine label="Open to a band" value={form.interested_in_band} />
-          <ViewLine label="Writes songs" value={form.songwriter ? 'Yes' : ''} />
-          <ViewLine label="Music to check out" value={form.released_music} />
-          <ViewLine label="Inspirations" value={form.inspirations} />
-          <ViewLine label="Live experience" value={form.live_experience} />
-          <ViewLine label="Contact" value={form.contact} />
+          <p className="text-sm mb-1">
+            <span className="font-semibold">Plays: </span>
+            {withOther(form.instruments, form.other_instrument).join(', ')}
+          </p>
+          <p className="text-sm mb-1">
+            <span className="font-semibold">Genres: </span>
+            {withOther(form.genres, form.other_genre).join(', ')}
+          </p>
+          <ProfileDetails p={form} />
         </div>
 
         <button
@@ -197,6 +280,7 @@ export default function ProfilePage() {
       </main>
     )
   }
+
   return (
     <main className="max-w-xl mx-auto p-8">
       <a href="/" className="underline">← Back</a>
@@ -204,7 +288,7 @@ export default function ProfilePage() {
 
       <form onSubmit={handleSave} className="space-y-5">
         <div>
-          <label className="block font-semibold mb-1">Name</label>
+          <p className="font-semibold mb-1">Name</p>
           <input
             required
             value={form.name}
@@ -214,23 +298,35 @@ export default function ProfilePage() {
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">Grade</label>
-          <Dropdown field="grade" options={GRADES} />
+          <p className="font-semibold mb-1">Grade</p>
+          <Dropdown value={form.grade} options={GRADES} onChange={(v) => setField('grade', v)} />
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">School</label>
-          <Dropdown field="school" options={SCHOOLS} />
+          <p className="font-semibold mb-1">School</p>
+          <Dropdown value={form.school} options={SCHOOLS} onChange={(v) => setField('school', v)} />
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">Instrument(s) played</label>
-          <Checkboxes field="instruments" options={INSTRUMENTS} />
+          <p className="font-semibold mb-1">Instrument(s) played</p>
+          <Checkboxes
+            options={INSTRUMENTS}
+            selected={form.instruments}
+            onToggle={(o) => toggle('instruments', o)}
+          />
+          {form.instruments.includes('Other') && (
+            <input
+              value={form.other_instrument}
+              onChange={(e) => setField('other_instrument', e.target.value)}
+              placeholder="Which instrument(s)?"
+              className={inputStyle + ' mt-2'}
+            />
+          )}
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">How long have you played?</label>
-          <Dropdown field="years_played" options={YEARS} />
+          <p className="font-semibold mb-1">How long have you played?</p>
+          <Dropdown value={form.years_played} options={YEARS} onChange={(v) => setField('years_played', v)} />
         </div>
 
         <div>
@@ -245,18 +341,23 @@ export default function ProfilePage() {
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">
-            Released music? Give a name or song to check out
-          </label>
-          <input
+          <p className="font-semibold mb-1">Released music? Names of songs, albums, or your artist name</p>
+          <textarea
             value={form.released_music}
             onChange={(e) => setField('released_music', e.target.value)}
             className={inputStyle}
+            rows={4}
+          />
+          <input
+            value={form.music_link}
+            onChange={(e) => setField('music_link', e.target.value)}
+            placeholder="Link to your music (Spotify, SoundCloud, YouTube...)"
+            className={inputStyle + ' mt-2'}
           />
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">Biggest inspirations</label>
+          <p className="font-semibold mb-1">Biggest inspirations</p>
           <input
             value={form.inspirations}
             onChange={(e) => setField('inspirations', e.target.value)}
@@ -265,58 +366,121 @@ export default function ProfilePage() {
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">Genre(s)</label>
-          <Checkboxes field="genres" options={GENRES} />
-        </div>
-
-        <div>
-          <label className="block font-semibold mb-1">
-            Performed live before? What experience?
-          </label>
-          <textarea
-            value={form.live_experience}
-            onChange={(e) => setField('live_experience', e.target.value)}
-            className={inputStyle}
-            rows={3}
+          <p className="font-semibold mb-1">Genre(s)</p>
+          <Checkboxes
+            options={GENRES}
+            selected={form.genres}
+            onToggle={(o) => toggle('genres', o)}
           />
+          {form.genres.includes('Other') && (
+            <input
+              value={form.other_genre}
+              onChange={(e) => setField('other_genre', e.target.value)}
+              placeholder="Your genre(s), e.g. math rock, bluegrass"
+              className={inputStyle + ' mt-2'}
+            />
+          )}
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">Time per week on music</label>
-          <Dropdown field="hours_per_week" options={HOURS} />
+          <p className="font-semibold mb-1">Have you performed live before?</p>
+          <YesNo value={form.performed_live} onChange={(v) => setField('performed_live', v)} />
+          {form.performed_live && (
+            <textarea
+              value={form.live_experience}
+              onChange={(e) => setField('live_experience', e.target.value)}
+              placeholder="Tell us about your live experience"
+              className={inputStyle + ' mt-2'}
+              rows={5}
+            />
+          )}
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">Interested in joining a band?</label>
-          <Dropdown field="interested_in_band" options={BAND} />
+          <p className="font-semibold mb-1">Time per week you spend on music</p>
+          <Dropdown value={form.hours_per_week} options={HOURS} onChange={(v) => setField('hours_per_week', v)} />
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">Goals</label>
-          <Checkboxes field="goals" options={GOALS} />
+          <p className="font-semibold mb-1">Are you already part of a band at BC?</p>
+          <YesNo value={form.in_band} onChange={(v) => setField('in_band', v)} />
+          {form.in_band && (
+            <input
+              value={form.band_name}
+              onChange={(e) => setField('band_name', e.target.value)}
+              placeholder="Band name"
+              className={inputStyle + ' mt-2'}
+            />
+          )}
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">Looking for</label>
-          <Checkboxes field="looking_for" options={LOOKING_FOR} />
+          <p className="font-semibold mb-1">Interested in joining a band?</p>
+          <Dropdown value={form.interested_in_band} options={BAND} onChange={(v) => setField('interested_in_band', v)} />
         </div>
 
         <div>
-          <label className="block font-semibold mb-1">
-            Contact (email, Instagram, phone...)
-          </label>
-          <input
-            required
-            value={form.contact}
-            onChange={(e) => setField('contact', e.target.value)}
-            className={inputStyle}
+          <p className="font-semibold mb-1">Goals</p>
+          <Checkboxes
+            options={GOALS}
+            selected={form.goals}
+            onToggle={(o) => toggle('goals', o)}
           />
+          {form.goals.includes('Other') && (
+            <input
+              value={form.other_goal}
+              onChange={(e) => setField('other_goal', e.target.value)}
+              placeholder="Your goal"
+              className={inputStyle + ' mt-2'}
+            />
+          )}
+        </div>
+
+        <div>
+          <p className="font-semibold mb-1">Looking for</p>
+          <Checkboxes
+            options={LOOKING_FOR}
+            selected={form.looking_for}
+            onToggle={(o) => toggle('looking_for', o)}
+          />
+          {form.looking_for.includes('Other') && (
+            <input
+              value={form.other_looking_for}
+              onChange={(e) => setField('other_looking_for', e.target.value)}
+              placeholder="What are you looking for?"
+              className={inputStyle + ' mt-2'}
+            />
+          )}
+        </div>
+
+        <div>
+          <p className="font-semibold mb-1">How can people reach you? (add at least one)</p>
+          <div className="space-y-2">
+            <input
+              value={form.contact_email}
+              onChange={(e) => setField('contact_email', e.target.value)}
+              placeholder="BC Email"
+              className={inputStyle}
+            />
+            <input
+              value={form.contact_phone}
+              onChange={(e) => setField('contact_phone', e.target.value)}
+              placeholder="Phone"
+              className={inputStyle}
+            />
+            <input
+              value={form.contact_social}
+              onChange={(e) => setField('contact_social', e.target.value)}
+              placeholder="Social Media (Instagram, TikTok, etc.)"
+              className={inputStyle}
+            />
+          </div>
         </div>
 
         <button type="submit" className="px-4 py-2 bg-black text-white rounded">
           Save profile
         </button>
-                <button
+        <button
           type="button"
           onClick={handleDelete}
           className="px-4 py-2 border border-red-600 text-red-600 rounded ml-3"

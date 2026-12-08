@@ -2,11 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
-
-const INSTRUMENTS = ['Vocals', 'Acoustic guitar', 'Electric guitar', 'Bass', 'Drums', 'Piano/Keys', 'Violin', 'Cello', 'Saxophone', 'Trumpet', 'Banjo', 'Mandolin', 'Ukulele', 'Production/DJ', 'Other']
-const GENRES = ['Indie-folk', 'Folk', 'Indie rock', 'Rock', 'Pop', 'Singer-songwriter', 'Country', 'R&B/Soul', 'Hip-hop', 'Jazz', 'Blues', 'Electronic', 'Classical', 'Alternative', 'Other']
-const GOALS = ['Casual jamming', 'Original songs band', 'Cover band', 'Songwriting', 'Any opportunities']
-const LOOKING_FOR = ['Vocalist', 'Guitarist', 'Bassist', 'Drummer', 'Keys/Pianist', 'Strings', 'Horns', 'Songwriting partner', 'Producer', 'Not looking right now']
+import ProfileDetails, { Line } from '../../lib/ProfileDetails'
+import { INSTRUMENTS, GENRES, GOALS, LOOKING_FOR, withOther } from '../../lib/options'
 
 const emptyFilters = {
   search: '',
@@ -47,35 +44,13 @@ function FilterGroup({ title, options, selected, onToggle }) {
   )
 }
 
-function Line({ label, value }) {
-  if (!value || (Array.isArray(value) && value.length === 0)) return null
-  return (
-    <p className="text-sm mb-1">
-      <span className="font-semibold">{label}: </span>
-      {Array.isArray(value) ? value.join(', ') : value}
-    </p>
-  )
-}
-
-function getContactAction(contact) {
-  const c = (contact || '').trim()
-  if (c.startsWith('@') && !c.includes(' ') && c.length > 1) {
-    return { label: 'Instagram', href: 'https://instagram.com/' + c.slice(1) }
-  }
-  if (c.includes('@') && c.includes('.') && !c.includes(' ')) {
-    return { label: 'Email', href: 'mailto:' + c }
-  }
-  if (/^[+\d\s().-]{7,}$/.test(c)) {
-    return { label: 'Text', href: 'sms:' + c.replace(/[^\d+]/g, '') }
-  }
-  return null
-}
 export default function BrowsePage() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [profiles, setProfiles] = useState([])
   const [filters, setFilters] = useState(emptyFilters)
   const [error, setError] = useState('')
+  const [open, setOpen] = useState({})
 
   useEffect(() => {
     async function load() {
@@ -104,14 +79,30 @@ export default function BrowsePage() {
     })
   }
 
-  const results = profiles.filter(
-    (p) =>
-      p.name.toLowerCase().includes(filters.search.toLowerCase()) &&
+  function toggleOpen(id) {
+    setOpen((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const results = profiles.filter((p) => {
+    if (p.is_active === false && p.id !== user.id) return false
+    const text = [
+      p.name,
+      p.band_name,
+      p.other_instrument,
+      p.other_genre,
+      p.other_goal,
+      p.other_looking_for,
+    ]
+      .join(' ')
+      .toLowerCase()
+    return (
+      text.includes(filters.search.toLowerCase()) &&
       matchesAny(p.instruments, filters.instruments) &&
       matchesAny(p.genres, filters.genres) &&
       matchesAny(p.goals, filters.goals) &&
       matchesAny(p.looking_for, filters.looking_for)
-  )
+    )
+  })
 
   if (loading) return <main className="max-w-3xl mx-auto p-8">Loading...</main>
 
@@ -130,7 +121,7 @@ export default function BrowsePage() {
       <h1 className="text-3xl font-bold my-4">Find Musicians</h1>
 
       <input
-        placeholder="Search by name..."
+        placeholder="Search by name, band, or anything..."
         value={filters.search}
         onChange={(e) => setFilters({ ...filters, search: e.target.value })}
         className="w-full p-2 border rounded mb-4 bg-white text-black"
@@ -176,41 +167,42 @@ export default function BrowsePage() {
       </p>
 
       <div className="space-y-4">
-        {results.map((p) => (
-          <div key={p.id} className="border rounded p-4">
-            <h2 className="text-xl font-bold">
-              {p.name}
-              {p.id === user.id && ' (you)'}
-            </h2>
-            <p className="text-sm mb-2">
-              {[p.grade, p.school].filter(Boolean).join(' · ')}
-            </p>
-            <Line label="Plays" value={p.instruments} />
-            <Line label="Genres" value={p.genres} />
-            <Line label="Goals" value={p.goals} />
-            <Line label="Looking for" value={p.looking_for} />
-            <Line label="Experience" value={p.years_played} />
-            <Line label="Time per week" value={p.hours_per_week} />
-            <Line label="Open to a band" value={p.interested_in_band} />
-            <Line label="Writes songs" value={p.songwriter ? 'Yes' : ''} />
-            <Line label="Music to check out" value={p.released_music} />
-            <Line label="Inspirations" value={p.inspirations} />
-            <Line label="Live experience" value={p.live_experience} />
-                        <div className="mt-3 flex items-center gap-3">
-              {getContactAction(p.contact) && (
-                <a
-                  href={getContactAction(p.contact).href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 bg-black text-white rounded no-underline"
-                >
-                  {getContactAction(p.contact).label}
-                </a>
-              )}
-              <span className="text-sm">{p.contact}</span>
+        {results.map((p) => {
+          const isOpen = !!open[p.id]
+          return (
+            <div key={p.id} className="border rounded-2xl p-4 bg-white shadow-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-xl font-bold">
+                    {p.name}
+                    {p.id === user.id && ' (you)'}
+                  </h2>
+                  <p className="text-sm mb-2">
+                    {[p.school, p.grade].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                {p.is_active === false && (
+                  <span className="text-xs border rounded-full px-2 py-1 whitespace-nowrap">
+                    Hidden from others
+                  </span>
+                )}
+              </div>
+
+              <Line label="Plays" value={withOther(p.instruments, p.other_instrument)} />
+              <Line label="Genres" value={withOther(p.genres, p.other_genre)} />
+
+              <button
+                type="button"
+                onClick={() => toggleOpen(p.id)}
+                className="mt-3 px-4 py-2 bg-white border-2 border-[var(--accent)] text-[var(--accent-dark)] rounded-xl font-semibold"
+              >
+                {isOpen ? 'Collapse profile' : 'Expand profile'}
+              </button>
+
+              {isOpen && <ProfileDetails p={p} />}
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </main>
   )

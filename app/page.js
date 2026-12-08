@@ -71,7 +71,7 @@ export default function Home() {
 
   return (
     <main className="max-w-md mx-auto p-8">
-      <h1 className="text-3xl font-bold mb-2">Music Guild Musician Finder</h1>
+      <h1 className="text-3xl font-bold mb-2">BC Music Guild Musician Finder</h1>
             <p className="mb-6 text-lg">
         Find bandmates, co-writers, and collaborators in BC's Music Guild.
       </p>

@@ -5,7 +5,7 @@ const heading = Fraunces({ subsets: ['latin'], variable: '--font-heading' })
 const body = Inter({ subsets: ['latin'], variable: '--font-body' })
 
 export const metadata = {
-  title: 'Music Guild Musician Finder',
+  title: 'BC Music Guild Musician Finder',
   description: 'Find bandmates and collaborators in the BC Music Guild',
 }
 
