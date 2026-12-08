@@ -33,11 +33,21 @@ const emptyForm = {
 
 const inputStyle = 'w-full p-2 border rounded bg-white text-black'
 
+function ViewLine({ label, value }) {
+  if (!value || (Array.isArray(value) && value.length === 0)) return null
+  return (
+    <p className="mb-2">
+      <span className="font-semibold">{label}: </span>
+      {Array.isArray(value) ? value.join(', ') : value}
+    </p>
+  )
+}
 export default function ProfilePage() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState(emptyForm)
   const [message, setMessage] = useState('')
+      const [mode, setMode] = useState('edit')
 
   useEffect(() => {
     async function load() {
@@ -56,6 +66,7 @@ export default function ProfilePage() {
             loaded[key] = data[key] ?? emptyForm[key]
           }
           setForm(loaded)
+                    setMode('view')
         }
       }
       setLoading(false)
@@ -83,7 +94,12 @@ export default function ProfilePage() {
     const { error } = await supabase
       .from('profiles')
       .upsert({ id: user.id, ...form })
-    setMessage(error ? 'Error: ' + error.message : 'Profile saved!')
+        if (error) {
+      setMessage('Error: ' + error.message)
+    } else {
+      setMessage('Profile saved!')
+      setMode('view')
+    }
   }
 
   function Checkboxes({ field, options }) {
@@ -128,6 +144,7 @@ export default function ProfilePage() {
     }
     setForm(emptyForm)
     setMessage('Your profile was deleted.')
+        setMode('edit')
   }
   if (loading) return <main className="max-w-xl mx-auto p-8">Loading...</main>
 
@@ -140,10 +157,50 @@ export default function ProfilePage() {
     )
   }
 
+    if (mode === 'view') {
+    return (
+      <main className="max-w-xl mx-auto p-8">
+        <a href="/" className="underline">← Back</a>
+        <h1 className="text-3xl font-bold my-4">My Profile</h1>
+
+        {message && <p className="mb-4">{message}</p>}
+
+        <div className="border rounded-2xl p-5 bg-white shadow-sm">
+          <h2 className="text-2xl font-bold mb-1">{form.name}</h2>
+          <p className="mb-4">
+            {[form.grade, form.school].filter(Boolean).join(' · ')}
+          </p>
+          <ViewLine label="Plays" value={form.instruments} />
+          <ViewLine label="Genres" value={form.genres} />
+          <ViewLine label="Goals" value={form.goals} />
+          <ViewLine label="Looking for" value={form.looking_for} />
+          <ViewLine label="Experience" value={form.years_played} />
+          <ViewLine label="Time per week" value={form.hours_per_week} />
+          <ViewLine label="Open to a band" value={form.interested_in_band} />
+          <ViewLine label="Writes songs" value={form.songwriter ? 'Yes' : ''} />
+          <ViewLine label="Music to check out" value={form.released_music} />
+          <ViewLine label="Inspirations" value={form.inspirations} />
+          <ViewLine label="Live experience" value={form.live_experience} />
+          <ViewLine label="Contact" value={form.contact} />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMessage('')
+            setMode('edit')
+          }}
+          className="mt-6 w-full text-lg font-semibold py-4 rounded-2xl bg-black text-white shadow-md hover:opacity-90"
+        >
+          Edit my profile
+        </button>
+      </main>
+    )
+  }
   return (
     <main className="max-w-xl mx-auto p-8">
       <a href="/" className="underline">← Back</a>
-      <h1 className="text-3xl font-bold my-4">My Profile</h1>
+      <h1 className="text-3xl font-bold my-4">Edit My Profile</h1>
 
       <form onSubmit={handleSave} className="space-y-5">
         <div>

@@ -57,6 +57,19 @@ function Line({ label, value }) {
   )
 }
 
+function getContactAction(contact) {
+  const c = (contact || '').trim()
+  if (c.startsWith('@') && !c.includes(' ') && c.length > 1) {
+    return { label: 'Instagram', href: 'https://instagram.com/' + c.slice(1) }
+  }
+  if (c.includes('@') && c.includes('.') && !c.includes(' ')) {
+    return { label: 'Email', href: 'mailto:' + c }
+  }
+  if (/^[+\d\s().-]{7,}$/.test(c)) {
+    return { label: 'Text', href: 'sms:' + c.replace(/[^\d+]/g, '') }
+  }
+  return null
+}
 export default function BrowsePage() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -183,7 +196,19 @@ export default function BrowsePage() {
             <Line label="Music to check out" value={p.released_music} />
             <Line label="Inspirations" value={p.inspirations} />
             <Line label="Live experience" value={p.live_experience} />
-            <p className="mt-2 font-semibold">Contact: {p.contact}</p>
+                        <div className="mt-3 flex items-center gap-3">
+              {getContactAction(p.contact) && (
+                <a
+                  href={getContactAction(p.contact).href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-4 py-2 bg-black text-white rounded no-underline"
+                >
+                  {getContactAction(p.contact).label}
+                </a>
+              )}
+              <span className="text-sm">{p.contact}</span>
+            </div>
           </div>
         ))}
       </div>

@@ -72,6 +72,9 @@ export default function Home() {
   return (
     <main className="max-w-md mx-auto p-8">
       <h1 className="text-3xl font-bold mb-2">Music Guild Musician Finder</h1>
+            <p className="mb-6 text-lg">
+        Find bandmates, co-writers, and collaborators in BC's Music Guild.
+      </p>
 
       {session ? (
         <div>
@@ -103,12 +106,24 @@ export default function Home() {
 
           {isMember === true && (
             <div>
-              <a href="/profile" className="underline block mb-4">
-                Edit my profile
-              </a>
-              <a href="/browse" className="underline block mb-4">
-                Find musicians
-              </a>
+                            <p className="mb-4">
+                Welcome to the Music Guild! Fill out your profile so other
+                members can find you, then browse to meet your next bandmate.
+              </p>
+                            <div className="space-y-4 mb-6">
+                <a
+                  href="/profile"
+                  className="block text-center text-lg font-semibold py-4 rounded-2xl bg-black text-white no-underline shadow-md hover:opacity-90"
+                >
+                  My Profile
+                </a>
+                <a
+                  href="/browse"
+                  className="block text-center text-lg font-semibold py-4 rounded-2xl bg-white border-2 border-[var(--accent)] text-[var(--accent-dark)] no-underline shadow-md hover:opacity-90"
+                >
+                  Find Musicians
+                </a>
+              </div>
             </div>
           )}
 
