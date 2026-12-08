@@ -7,6 +7,9 @@ export default function Home() {
   const [session, setSession] = useState(null)
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
+  const [isMember, setIsMember] = useState(null)
+  const [code, setCode] = useState('')
+  const [codeMessage, setCodeMessage] = useState('')
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -15,6 +18,22 @@ export default function Home() {
     )
     return () => listener.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    async function checkMembership() {
+      if (!session) {
+        setIsMember(null)
+        return
+      }
+      const { data } = await supabase
+        .from('club_members')
+        .select('user_id')
+        .eq('user_id', session.user.id)
+        .maybeSingle()
+      setIsMember(!!data)
+    }
+    checkMembership()
+  }, [session])
 
   async function handleSignIn(e) {
     e.preventDefault()
@@ -31,6 +50,21 @@ export default function Home() {
     )
   }
 
+  async function handleCode(e) {
+    e.preventDefault()
+    const { data, error } = await supabase.rpc('redeem_club_code', {
+      submitted: code,
+    })
+    if (error) {
+      setCodeMessage('Error: ' + error.message)
+    } else if (data) {
+      setIsMember(true)
+      setCodeMessage('')
+    } else {
+      setCodeMessage('That code is not right. Ask a Music Guild officer.')
+    }
+  }
+
   async function handleSignOut() {
     await supabase.auth.signOut()
   }
@@ -42,12 +76,42 @@ export default function Home() {
       {session ? (
         <div>
           <p className="mb-4">Signed in as {session.user.email}</p>
-          <a href="/profile" className="underline block mb-4">
-            Edit my profile
-          </a>
-          <a href="/browse" className="underline block mb-4">
-            Find musicians
-          </a>
+
+          {isMember === null && <p className="mb-4">Loading...</p>}
+
+          {isMember === false && (
+            <form onSubmit={handleCode} className="mb-4">
+              <p className="mb-3">
+                Enter the Music Guild club code to get access.
+              </p>
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Club code"
+                required
+                className="w-full p-2 border rounded mb-3 text-black"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 bg-black text-white rounded"
+              >
+                Join
+              </button>
+              {codeMessage && <p className="mt-3">{codeMessage}</p>}
+            </form>
+          )}
+
+          {isMember === true && (
+            <div>
+              <a href="/profile" className="underline block mb-4">
+                Edit my profile
+              </a>
+              <a href="/browse" className="underline block mb-4">
+                Find musicians
+              </a>
+            </div>
+          )}
+
           <button
             onClick={handleSignOut}
             className="px-4 py-2 border rounded"

@@ -119,7 +119,16 @@ export default function ProfilePage() {
       </select>
     )
   }
-
+  async function handleDelete() {
+    if (!window.confirm('Delete your profile? This removes you from the finder.')) return
+    const { error } = await supabase.from('profiles').delete().eq('id', user.id)
+    if (error) {
+      setMessage('Error: ' + error.message)
+      return
+    }
+    setForm(emptyForm)
+    setMessage('Your profile was deleted.')
+  }
   if (loading) return <main className="max-w-xl mx-auto p-8">Loading...</main>
 
   if (!user) {
@@ -249,6 +258,13 @@ export default function ProfilePage() {
 
         <button type="submit" className="px-4 py-2 bg-black text-white rounded">
           Save profile
+        </button>
+                <button
+          type="button"
+          onClick={handleDelete}
+          className="px-4 py-2 border border-red-600 text-red-600 rounded ml-3"
+        >
+          Delete my profile
         </button>
         {message && <p>{message}</p>}
       </form>
