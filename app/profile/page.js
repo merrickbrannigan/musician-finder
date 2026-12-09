@@ -236,7 +236,6 @@ export default function ProfilePage() {
                         <p className="font-semibold">
               Status: {form.is_active ? 'Visible to members' : 'Not visible to members'}
             </p>
-            </p>
             <p className="text-sm">
               {form.is_active
                 ? 'Other members can find you.'
