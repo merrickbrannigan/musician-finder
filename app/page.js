@@ -123,6 +123,12 @@ export default function Home() {
                 >
                   Find Musicians
                 </a>
+                                <a
+                  href="/bands"
+                  className="block text-center text-lg font-semibold py-4 rounded-2xl bg-white border-2 border-[var(--accent)] text-[var(--accent-dark)] no-underline shadow-md hover:opacity-90"
+                >
+                  Find Bands
+                </a>
               </div>
             </div>
           )}

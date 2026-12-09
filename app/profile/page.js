@@ -233,8 +233,9 @@ export default function ProfilePage() {
 
         <div className="border rounded-2xl p-4 mb-4 bg-white flex items-center justify-between gap-4">
           <div>
-            <p className="font-semibold">
-              {form.is_active ? 'Visible to members' : 'Hidden from Find Musicians'}
+                        <p className="font-semibold">
+              Status: {form.is_active ? 'Visible to members' : 'Not visible to members'}
+            </p>
             </p>
             <p className="text-sm">
               {form.is_active
